@@ -100,11 +100,15 @@ and I know there is still a lot of work to be done. Feedback, testing, and contr
 
 ### Other Recent Map-Making Developments
 
-**OpenTTD Heightmap Generator**: Zyliety recently released a web-based GUI that uses Bother to create heightmaps. The GUI also queries
+**Zyliety's OpenTTD Heightmap Generator**: A web-based interface that uses Bother to create heightmaps. The GUI also queries
 OSM data to gather cities and towns within the bounding box to import as JSON into OTTD.
 
 https://github.com/zyliety/OpenTTD-Heightmap-Generator 
 
+**David Alexander Nowak's OpenTTD Heightmap Generator**: A web-based selection tool to create heightmaps based on the current view. It
+also obtains town data exports to a JSON file compatible with the selected map.
+
+https://github.com/DavidAlexanderNowak/mapparser
 
 
 ### What Can Otter Do?
@@ -216,6 +220,17 @@ path that look something like this
    ```python
    import otter
    ```
+
+
+### Companion GIS Software
+
+Though not required, GIS processing software can help immensely with viewing, organizing, and processing GIS data.
+Some free, open-source examples:
+
+- [QGIS](https://www.qgis.org/)
+- [RustGIS](https://rustgis.app/)
+- [GRASS](https://grass.osgeo.org/)
+- [Kepler.gl](https://kepler.gl/)
 
 
 

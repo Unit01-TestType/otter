@@ -6,6 +6,8 @@ town data.
 Rows coorespond with OTTD X coordinates (height) (clockwise orientation)
 Columns correspond with OTTD Y coordinates (width) (clockwise orientation)
 
+The JSON coordinates will work correctly with either clockwise or counterclockwise heightmap orientation.
+
 '''
 
 '''
