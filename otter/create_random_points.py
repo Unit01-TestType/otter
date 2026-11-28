@@ -6,8 +6,6 @@ Random points can be used to to assign industry locations.
 The advantage of these tools is that locations can be contrained to
 certain zones meeting defined conditions.
 
-This is an advanced tool requiring knowledge of GIS.
-
 These tools are designed to be used with the georeference png output
 from bother.
 
@@ -101,70 +99,134 @@ def create_random_points(ras, zone_shp_path, zone_col, methods=None, outpath=Non
     '''
     
     
-   # Load shapefile
+    # Load shapefile
     shp = gpd.read_file(zone_shp_path)
+
     if zone_col not in shp.columns:
         raise ValueError(f"{zone_col} is not a valid field name")
 
-    zone_ids = shp[zone_col].unique()
+    # Dissolve polygons sharing the same zone ID
+    zones = shp[[zone_col, "geometry"]].dissolve(
+        by=zone_col,
+        dropna=False
+    )
+
     results = []
 
     def get_param(param_name, zone_id):
         """Fetch per-zone parameter, falling back to global value."""
         val = kwargs.get(param_name, None)
+
         if isinstance(val, dict):
             return val.get(zone_id)
+
         return val
 
-    for z in zone_ids:
-        zone_feat = shp.loc[shp[zone_col] == z]
-        method = methods[z] if isinstance(methods, dict) else methods
+    # Process each combined zone
+    for z, zone in zones.iterrows():
 
-        # Gather parameters dynamically
+        zone_geom = zone.geometry
+
+        # Determine sampling method
+        if isinstance(methods, dict):
+            method = methods.get(z)
+        else:
+            method = methods
+
+        if not method:
+            warnings.warn(
+                f"No method specified for zone {z}; "
+                "defaulting to 'uniform'"
+            )
+            method = "uniform"
+
+        # Gather sampling parameters
         params = {}
-        for key in ["size", "intensity", "center", "cov", "n_seeds", "cluster_radius"]:
+
+        for key in [
+            "size",
+            "intensity",
+            "center",
+            "cov",
+            "n_seeds",
+            "cluster_radius"
+        ]:
             val = get_param(key, z)
+
             if val is not None:
                 params[key] = val
 
-        # Default to uniform sampling if no method provided
-        if not method:
-            warnings.warn(f"No method specified for zone {z}; defaulting to 'uniform'")
-            method = "uniform"
-
-        # Validate minimum required parameters
+        # Validate required parameters
         if "size" not in params:
-            raise ValueError(f"Parameter 'size' required for zone {z} ({method})")
+            raise ValueError(
+                f"Parameter 'size' required for zone {z} ({method})"
+            )
 
-        # sample_points call, unpacking dynamic parameters
-        zone_sample = zone_feat.sample_points(method=method, **params)
+        # Sample the combined polygon geometry
+        zone_series = gpd.GeoSeries(
+            [zone_geom],
+            crs=shp.crs
+        )
 
-        temp = pd.DataFrame({
-            zone_col: [z] * len(zone_sample),
-            "geometry": zone_sample.geometry.values[0]
-        })
+        sampled = zone_series.sample_points(
+            method=method,
+            **params
+        )
+
+        # Explode MultiPoint into individual Point geometries
+        points = sampled.explode(index_parts=False)
+
+        # Store individual points with their zone ID
+        temp = gpd.GeoDataFrame(
+            {
+                zone_col: [z] * len(points),
+                "geometry": points.values
+            },
+            geometry="geometry",
+            crs=shp.crs
+        )
+
         results.append(temp)
 
-    # Merge and explode
-    zone_points_df = gpd.GeoDataFrame(pd.concat(results, ignore_index=True))
-    merged_df = shp.drop(columns="geometry").merge(zone_points_df, on=zone_col)
-    merged_df = gpd.GeoDataFrame(merged_df, geometry="geometry")
+    # Combine all sampled points
+    if not results:
+        return gpd.GeoDataFrame(
+            columns=[zone_col, "geometry"],
+            geometry="geometry",
+            crs=shp.crs
+        )
 
-    # Map to raster coords
-    zone_rc = otter.get_map_coords(ras=ras, coords=merged_df)
+    zone_points = gpd.GeoDataFrame(
+        pd.concat(results, ignore_index=True),
+        geometry="geometry",
+        crs=shp.crs
+    )
+
+    # Map geographic coordinates to raster coordinates
+    zone_rc = otter.get_map_coords(
+        ras=ras,
+        coords=zone_points
+    )
 
     # Output
     if outpath:
         ext = os.path.splitext(outpath)[1].lower()
+
         print(f"Writing to {outpath}...")
+
         if ext == ".csv":
             zone_rc.to_csv(outpath, index=False)
+
         elif ext == ".xlsx":
             zone_rc.to_excel(outpath, index=False)
+
         elif ext == ".shp":
-            gdf = gpd.GeoDataFrame(zone_rc, geometry="geometry", crs="EPSG:4326")
-            gdf.to_file(outpath)
+            zone_rc.to_file(outpath)
+
         else:
-            warnings.warn(f"Unrecognized output extension '{ext}', skipping write.")
+            warnings.warn(
+                f"Unrecognized output extension '{ext}', "
+                "skipping write."
+            )
 
     return zone_rc
