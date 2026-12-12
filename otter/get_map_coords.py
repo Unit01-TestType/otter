@@ -31,7 +31,7 @@ import warnings
 
 
 def get_map_coords(ras, coords, outpath=None, lat_col=None, long_col=None, 
-                   select_col=None, select_val=None):
+                   select_col=None, select_val=None, update_cols=True):
     '''
     This function finds row,col indicies (clockwise) of OTTD maps from given lat-long coordinates.
 
@@ -40,11 +40,11 @@ def get_map_coords(ras, coords, outpath=None, lat_col=None, long_col=None,
     **ras** : *str, path*;
         path to a raster created from georeferencing the png output of bother.
         
-    **coords** : *str, dataframe, geodataframe, list*
+    **coords** : *str, dataframe, geodataframe, list, path*
         Path to a shapefile, CSV, or excel file or a dataframe or geodataframe or a list of longtitude-latitude pairs
         
     **outpath** : *str, path*;
-        path to an ouput csv or excel file to write the row,col indices to
+        path to an ouput csv or excel or shapefile file to write the row,col indices to
         
     **lat_col** : *str, optional*;
         name of the column containing the latitude. The default is None.
@@ -210,9 +210,9 @@ def get_map_coords(ras, coords, outpath=None, lat_col=None, long_col=None,
                 multi[i] = 1
             elif len(idx_rc) == 1:
                 # top left corner is 1,1 in OTTD. 
-                # in GIS, top left corner is 0,0. Need to add 1 to all coordinates
-                row[i] = idx_rc[0,1] + 1 
-                col[i] = idx_rc[0,2] + 1
+                # in GIS, top left corner is 0,0. Need to add 1 to all coordinates?
+                row[i] = idx_rc[0,1] # + 1 
+                col[i] = idx_rc[0,2] # + 1
                 multi[i] = 0
             else:
                 warnings.warn('No intersection with map. Skipping.')
@@ -222,13 +222,16 @@ def get_map_coords(ras, coords, outpath=None, lat_col=None, long_col=None,
     ## Create unique column names to avoid overwriting existing columns
     ## but the user will need to know which is the right column set to use
     cols_to_add = ['row','col','water','multi']
-    for c in list(range(len(cols_to_add))):
-        cta = cols_to_add[c]
-        i=1
-        while cta in df.columns:
-            cta = cta + '.' + str(i)
-            i=i+1
-        cols_to_add[c] = cta
+    
+    ## if update_cols, use existing columns with these names, otherwise, add them
+    if not update_cols:
+        for c in list(range(len(cols_to_add))):
+            cta = cols_to_add[c]
+            i=1
+            while cta in df.columns:
+                cta = cta + '.' + str(i)
+                i=i+1
+            cols_to_add[c] = cta
         
     df[cols_to_add[0]] = row
     df[cols_to_add[1]] = col
