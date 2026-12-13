@@ -1534,7 +1534,7 @@ def build_signs_code(signs, x_header='X', y_header='Y', label_header='label'):
 
     Parameters
     ----------
-    **canals** : *list, dataframe, xslx, csv*;
+    **signs** : *list, dataframe, xslx, csv*;
         A data structure or path to xlsx or csv file containing x,y tile coordinates to build signs.
         
     **x_header** : *str, optional*;
@@ -1578,6 +1578,8 @@ def build_signs_code(signs, x_header='X', y_header='Y', label_header='label'):
                 signs = pd.read_excel(signs) # assumes 1 sheet
             case '.csv':
                 signs = pd.read_csv(signs)
+            case '.shp':
+                signs = gpd.read_file(signs)
     
     ## check if dataframe and valid column header names or indices
     if isinstance(signs, pd.DataFrame):
