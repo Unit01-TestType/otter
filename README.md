@@ -901,6 +901,9 @@ This can create issues when infrastructure maintenance is turned on.
 - Terrain
     - add option to automatically create backup copy of terrain files; good to save backup in mistakes are make during editing
         - save backup before any land/water edits?
+- Data Management
+    - add module for updating row, col in a shapefile in-place
+    - generally refactor support data/file types for more streamlined process
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

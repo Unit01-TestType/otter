@@ -16,6 +16,7 @@ TODO (gamescript):
 import os
 import numpy as np
 import pandas as pd
+import geopandas as gpd
 import warnings
 
 
@@ -407,9 +408,9 @@ def build_main(outdir, towns_code=None, industry_code=None, canal_code=None, sig
           			 '\t\t\t// if not trying to level tiles, do a spiral search\n',
           			 '\t\t\tsuccess = BuildIndustryNear(x, y, name, type, max_radius);\n\n',
                            
-                     '\t\t\t// if (!success){\n',
-                     '\t\t\t\t// print("Failed to add industry: " + name);\n',
-                     '\t\t\t// }\n'
+                     '\t\t\tif (!success){\n',
+                     '\t\t\t\tprint("Failed to add industry: " + name);\n',
+                     '\t\t\t}\n'
           		 '\t\t}\n',
         	 '\t}\n\n',
         		
@@ -778,8 +779,8 @@ def build_towns_code(towns, town_x_header='X', town_y_header='Y', town_size_head
 
     Parameters
     ----------
-    **towns** : *list, dataframe, xlsx, csv*;
-        A data structure or path to xlsx or csv file containing the information needed to place towns.
+    **towns** : *list, dataframe, xlsx, csv, shp*;
+        A data structure or path to xlsx or csv or shp file containing the information needed to place towns.
         Each entry must contain: tile X, tile Y, size (small, medium, large), boolean for city, unique name, and target population
         
     **town_x_header** : *str, optional*;
@@ -836,13 +837,15 @@ def build_towns_code(towns, town_x_header='X', town_y_header='Y', town_size_head
     ## check if xlsx or csv first, read into dataframe to check with dataframes
     if isinstance(towns, str):
         if not os.path.isfile(towns):
-            raise ValueError('towns path must be a valid xlsx or csv file.')
+            raise ValueError('towns path must be a valid xlsx or csv or shp file.')
         
         match os.path.splitext(os.path.basename(towns))[1]:
             case '.xlsx':
                 towns = pd.read_excel(towns) # assumes 1 sheet
             case '.csv':
                 towns = pd.read_csv(towns)
+            case '.shp':
+                towns = gpd.read_file(towns)
     
     ## check if dataframe and valid column header names or indices
     if isinstance(towns, pd.DataFrame):
@@ -1090,8 +1093,8 @@ def build_industry_code(industry, ind_x_header='X',ind_y_header='Y',ind_name_hea
 
     Parameters
     ----------
-    **industry** : *list, dataframe, xlsx, csv*;
-        A data structure or path to xlsx or csv file containing the information needed to place towns.
+    **industry** : *list, dataframe, xlsx, csv, shp*;
+        A data structure or path to xlsx or csv or shp file containing the information needed to place industries.
         Each entry must contain a unique name, X tile, Y tile, type code
         
     **ind_x_header** : *str, optional*;
@@ -1148,13 +1151,15 @@ def build_industry_code(industry, ind_x_header='X',ind_y_header='Y',ind_name_hea
     ## check if xlsx or csv first, read into dataframe to check with dataframes
     if isinstance(industry, str):
         if not os.path.isfile(industry):
-            raise ValueError('industry path must be a valid xlsx or csv file.')
+            raise ValueError('industry path must be a valid xlsx or csv or shp file.')
             
         match os.path.splitext(os.path.basename(industry))[1]:
             case '.xlsx':
                 industry = pd.read_excel(industry) # assumes 1 sheet
             case '.csv':
                 industry = pd.read_csv(industry)
+            case '.shp':
+                industry = gpd.read_file(industry)
 
     
     ## check if dataframe and valid column header names or indices
@@ -1529,7 +1534,7 @@ def build_signs_code(signs, x_header='X', y_header='Y', label_header='label'):
 
     Parameters
     ----------
-    **canals** : *list, dataframe, xslx, csv*;
+    **signs** : *list, dataframe, xslx, csv*;
         A data structure or path to xlsx or csv file containing x,y tile coordinates to build signs.
         
     **x_header** : *str, optional*;
@@ -1573,6 +1578,8 @@ def build_signs_code(signs, x_header='X', y_header='Y', label_header='label'):
                 signs = pd.read_excel(signs) # assumes 1 sheet
             case '.csv':
                 signs = pd.read_csv(signs)
+            case '.shp':
+                signs = gpd.read_file(signs)
     
     ## check if dataframe and valid column header names or indices
     if isinstance(signs, pd.DataFrame):
